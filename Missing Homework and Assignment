@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="application/json" id="sayo-db-schema">{"collections":[{"name":"records","label":"欠交及欠帶記錄","fields":["id","recordType","relatedRecordId","className","studentId","studentRef","studentChinese","studentEnglish","subject","remark","recordDate","teacherName","createdAt","authorUserId"]}]}</script>
+<title>Student Records</title>
+<style>
+body{background:#f3f6fb;color:#17233b;font-family:ui-sans-serif,system-ui,-apple-system,"Noto Sans TC",sans-serif}.card{background:white;border:1px solid #e5eaf2;border-radius:18px;box-shadow:0 8px 26px #1c37600a}.stepnum{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e9efff;color:#3358c8;font-weight:700;margin-right:8px}.form-control{width:100%;border:1px solid #d8dfeb;border-radius:11px;padding:11px 13px;background:white;outline:none}.form-control:focus{border-color:#5576e6;box-shadow:0 0 0 3px #5576e61c}.form-control:disabled{background:#f2f4f8;color:#929caf}.type-btn{border:1px solid #d8dfeb;border-radius:12px;padding:13px 16px;transition:.15s}.type-btn.active{border-color:#4f6fe0;background:#eef2ff;color:#244bc2;box-shadow:0 0 0 2px #4f6fe01a}.pill{font-size:12px;padding:4px 9px;border-radius:999px;white-space:nowrap}.table-wrap{overflow:auto}table{min-width:900px;width:100%;border-collapse:collapse}th{background:#f6f8fc;color:#58657b;font-size:12px;text-align:left;font-weight:700;padding:12px 14px;white-space:nowrap}td{padding:12px 14px;border-top:1px solid #edf0f5;font-size:13px;vertical-align:top}tr:hover td{background:#fbfcfe}.summary-table{min-width:0}
+</style>
+</head>
+<body>
+<div class="max-w-6xl mx-auto px-4 py-6 md:px-8 md:py-10">
+<header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-7">
+<div><div class="text-xs uppercase tracking-[.2em] text-indigo-600 font-bold mb-2">School Administration</div><h1 class="text-2xl md:text-3xl font-extrabold tracking-tight">Missing Homework & Materials</h1><p class="text-slate-500 mt-2 text-sm">Select students and record details, then view, filter, or export the records.</p></div>
+<div id="userBar" class="hidden items-center gap-3"><span class="text-sm text-slate-500">Signed in</span><button id="logoutBtn" class="text-sm font-semibold text-indigo-700 hover:underline">Log out</button></div>
+</header>
+<section id="loginArea" class="card max-w-md mx-auto p-6 md:p-8 mt-10">
+<div class="flex flex-col items-center text-center mb-5"><img src="user_39TDrJDsj4Xpw9kjbicUrXY2sGb/22124a98-6514-4dd6-abde-cb0c36092ee6.png" alt="S.T.F.A. Lee Shau Kee College logo" class="w-36 h-36 object-contain mb-2"><p class="text-lg font-extrabold leading-tight text-slate-800">S.T.F.A. Lee Shau Kee College</p></div><h2 class="text-xl font-bold">Teacher Sign-In</h2><p class="text-sm text-slate-500 mt-1 mb-5">Enter the sign-in password set by your school.</p>
+<form id="loginForm" class="space-y-3"><label for="password" class="block text-sm font-semibold">Password</label><input id="password" type="password" class="form-control" autocomplete="current-password" required placeholder="Enter password"><button class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3">Sign In</button><p id="loginMsg" class="text-sm text-rose-600 min-h-5" role="alert"></p></form>
+<p class="mt-4 border-t pt-4 text-xs leading-5 text-amber-800">Note: This password is checked in the browser and provides only a basic access barrier; it is not formal account authentication. Do not publicly share the site link or records.</p>
+</section>
+<main id="mainArea" class="hidden space-y-6">
+<section class="card p-5 md:p-7">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6"><div><h2 class="text-lg font-bold">Add a Missing Homework or Materials Record</h2><p class="text-sm text-slate-500 mt-1">Complete the steps below in order.</p></div><div id="progressText" class="text-sm text-indigo-700 font-semibold">Step 1 of 5</div></div>
+<div class="grid md:grid-cols-2 gap-4">
+<div class="rounded-xl border border-slate-100 p-4"><label class="block font-bold text-sm mb-3"><span class="stepnum">1</span>Select record type</label><div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><button class="type-btn text-left font-semibold" data-type="欠交功課" type="button">📚 Missing Homework</button><button class="type-btn text-left font-semibold" data-type="欠帶物品" type="button">🎒 Missing Materials</button><button class="type-btn text-left font-semibold" data-type="交還功課" type="button">✅ Homework Returned</button></div></div>
+<div class="rounded-xl border border-slate-100 p-4"><label for="classSelect" class="block font-bold text-sm mb-3"><span class="stepnum">2</span>Select class</label><select id="classSelect" class="form-control" disabled><option value="">Select a record type first</option></select></div>
+<div class="rounded-xl border border-slate-100 p-4"><label for="studentSelect" class="block font-bold text-sm mb-3"><span class="stepnum">3</span>Select students (multiple selection allowed)</label><select id="studentSelect" class="form-control" multiple size="7" disabled aria-label="Select one or more students"><option value="" disabled>Select a class first</option></select><p class="text-xs text-slate-500 mt-2">Select multiple students. On a computer, hold Ctrl/⌘ while clicking; on a phone, tap each student.</p></div>
+<div class="rounded-xl border border-slate-100 p-4"><label for="subjectSelect" class="block font-bold text-sm mb-3"><span class="stepnum">4</span>Select subject</label><select id="subjectSelect" class="form-control" disabled><option value="">Select student(s) first</option><option>Biology</option><option>Business Accounting &amp; Financial Studies</option><option>Chemistry</option><option>Chinese History</option><option>Chinese Language</option><option>Chinese Literature</option><option>Citizenship &amp; Social Development</option><option>Citizenship, Economics and Society</option><option>Computer Literacy</option><option>Design and Technology</option><option>Economics</option><option>English Language</option><option>Geography</option><option>History</option><option>Home Economics</option><option>Information &amp; Communication Technology</option><option>Innovation and Entrepreneurship</option><option>Integrated Science</option><option>Mathematics</option><option>Mathematics (Module 2)</option><option>Music</option><option>Physical Education</option><option>Physics</option><option>Putonghua</option><option>STEAM</option><option>Visual Arts</option></select></div>
+</div>
+<div class="rounded-xl border border-slate-100 p-4 mt-4"><label for="remark" class="block font-bold text-sm mb-3"><span class="stepnum">5</span>Add details and save</label><div class="grid md:grid-cols-3 gap-3 mb-3"><div><label class="block text-xs font-semibold text-slate-500 mb-1">Record date</label><input id="recordDate" type="date" class="form-control"></div><div><label for="teacherName" class="block text-xs font-semibold text-slate-500 mb-1">Recorded by (required)</label><select id="teacherName" class="form-control" required><option value="">Select a teacher</option></select></div><div><label class="block text-xs font-semibold text-slate-500 mb-1">Missing homework / materials</label><input id="remark" class="form-control" maxlength="500" disabled placeholder="e.g. Worksheet page 3 / Chinese textbook"></div></div><div class="flex flex-col sm:flex-row sm:items-center gap-3"><button id="saveBtn" type="button" disabled class="rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed px-5 py-3 text-white font-bold">Add Record</button><p id="saveMsg" class="text-sm min-h-5" role="status"></p></div></div>
+<p class="text-xs text-slate-400 mt-4">Class lists and filters cover classes 1A–6D. Student names are shown in Chinese and English with their class number. New records are saved to this app’s shared dataset, depending on school settings.</p>
+</section>
+<section id="recordsSection" class="card p-5 md:p-7">
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5"><div><h2 class="text-lg font-bold">All School Records</h2><p class="text-sm text-slate-500 mt-1">View records here. Download the CSV to open or import it in Google Sheets. This table does not sync directly to Google Sheets.</p><p id="autoDownloadStatus" class="text-xs text-indigo-700 mt-2" role="status">Daily download is scheduled for 23:59 Hong Kong time while signed in. Keep this page open; browser settings may block automatic downloads.</p></div><div class="flex flex-wrap gap-2"><button id="exportBtn" class="shrink-0 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-4 py-2.5 text-sm font-bold text-indigo-700">Download Filtered Results (CSV)</button></div></div>
+<div id="returnModeBanner" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-4 mb-5"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><h3 class="font-bold text-emerald-900">Homework Return Mode</h3><p class="text-sm text-emerald-800 mt-1">Select the teacher processing the returns, then check off the homework that has been returned.</p></div><select id="returnTeacherName" class="form-control sm:max-w-xs" required><option value="">Select a teacher (required)</option></select></div></div>
+<div class="grid grid-cols-3 gap-3 mb-5"><div class="rounded-xl bg-slate-50 p-3"><div class="text-xs text-slate-500">All records</div><div id="totalCount" class="text-2xl font-extrabold mt-1">—</div></div><div class="rounded-xl bg-amber-50 p-3"><div class="text-xs text-amber-700">Missing homework</div><div id="hwCount" class="text-2xl font-extrabold text-amber-800 mt-1">—</div></div><div class="rounded-xl bg-sky-50 p-3"><div class="text-xs text-sky-700">Missing materials</div><div id="itemCount" class="text-2xl font-extrabold text-sky-800 mt-1">—</div></div></div>
+<div class="grid sm:grid-cols-3 gap-2 mb-4"><select id="filterClass" class="form-control"><option value="">All classes</option><option>1A</option><option>1B</option></select><select id="filterType" class="form-control"><option value="">All types</option><option value="欠交功課">Missing homework</option><option value="欠帶物品">Missing materials</option></select><input id="searchInput" class="form-control" placeholder="Search students, subjects, or notes"></div>
+<div id="studentSummarySection" class="hidden rounded-xl border border-slate-100 p-4 mb-5"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3"><div><h3 class="font-bold">Homework Assigned and Returned by Student</h3><p class="text-xs text-slate-500 mt-1">Select a class, search for a student, or use the button to filter the list. More than 4 outstanding assignments are highlighted in red.</p></div><button id="overdueFilterBtn" type="button" aria-pressed="false" class="rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">Show students with more than 4 outstanding</button></div><div class="table-wrap"><table class="summary-table"><thead><tr><th>Class</th><th>Student</th><th>Homework Assigned</th><th>Homework Returned</th><th>Currently Outstanding</th></tr></thead><tbody id="studentSummaryBody"></tbody></table></div></div>
+<div class="table-wrap rounded-xl border border-slate-100"><table><thead><tr><th>Date</th><th>Type</th><th>Class</th><th>Student</th><th>Subject</th><th>Notes / Item</th><th>Recorded by</th><th>Return Status / Actions</th></tr></thead><tbody id="recordsBody"></tbody></table><div id="emptyState" class="hidden text-center text-slate-500 text-sm py-10">No matching records found.</div></div><p id="recordsMsg" class="text-sm text-rose-600 mt-3" role="status"></p>
+</section>
+</main>
+</div>
+<script>
+const APP_PASSWORD='LSKC1978';
+const roster={
+'1A':[
+['26007','Chan Sum Yin','陳心賢'],['26022','Cheung Yi Tung','張爾桐'],['26034','Ho Chung Yau','何頌柔'],['26035','Ho Hei Yuet','何晞悦'],['26040','Hung Wan Yiu','洪藴瑤'],['26049','Lai Yan To','黎恩陶'],['26125','Lau Wing Tsun Carrie','劉潁溱'],['26058','Law Yan Yuet','羅銦悅'],['26079','Lui Yuet Tung','呂悅桐'],['26083','Ng Cheuk Yan','伍卓恩'],['26084','Ng Jiyau Jill','吳芷柔'],['26097','Tse Wing Tung','謝穎潼'],['26111','Wong Tsz Yau','黃芷柔'],['26114','Yang Ziyi','楊子藝'],['26129','Chan Leong Yin','陳量然'],['26005','Chan Lok Sum','陳鍩深'],['26006','Chan Man Ho','陳敏皓'],['26019','Cheung Chung Heng','張頌珩'],['26027','Chow Long Kit','周朗傑'],['26030','Fong Chun Ho','方俊皓'],['26033','Ho Chun Kiu Henry','何駿翹'],['26048','Lai Tsz Hei','黎子希'],['26061','Lee Tsz Chun','李子俊'],['26062','Lee Tsz Ho','李梓滈'],['26066','Leung Hong Yui','梁匡銳'],['26078','Lui Siu Ting','呂紹庭'],['26085','Ng Ming Fung','吳銘浲'],['26127','Wu Yat Lam','胡軼嵐'],['26116','Yeung Ho','楊浩'],['26118','Yim Tsz Shun Carlos','嚴子舜'],['26121','Yiu Cheuk Lok','姚卓樂'],['26122','Yuen Chun To','袁晉韜'],['26123','Yung Tsz Chun','翁梓晉']],
+'1B':[
+['26018','Cheung Chin Yu','張芊雨'],['26021','Cheung Tsz Yui','張芷睿'],['26024','Chiu Cheuk Chin Hazel','趙灼芊'],['26031','Fong Sum Chi','方心芝'],['26126','Ho Tsz Yau','何芷悠'],['26043','Kwok Pui Yin','郭沛言'],['26045','Kwong Yu Hei','鄺雨曦'],['26054','Lam Yan Kiu','林恩翹'],['26072','Lin Yuet Kiu','連玥喬'],['26080','Luk Sum Yau','陸心柔'],['26086','Ng Pak Yui','吳柏汭'],['26098','Tse Yat Tung','謝逸潼'],['26110','Wong Siu Yau','黄少柔'],['26003','Chan Chun Long','陳浚朗'],['26004','Chan Chun Ting','陳晉霆'],['26008','Chan Ting Fu','陳亭輔'],['26009','Chan Tsz Fan','陳子帆'],['26012','Chen Hei Wong','陳熙鍠'],['26014','Chen Yikai','陳一楷'],['26017','Cheng Tsz Him','鄭梓謙'],['26052','Lam Ka Chun','林家駿'],['26055','Lau Tsz Chun','劉子溍'],['26060','Lee Ming Hin','利銘軒'],['26128','Li Yuanxi','李元熹'],['26082','Ma Chun Kit','馬俊傑'],['26092','Sung Chi Hin Kev','宋誌軒'],['26100','Tsoi Yu Hin','蔡宇軒'],['26104','Wong Ching Him','黃澄謙'],['26107','Wong Hei Shun','黄禧淳'],['26109','Wong Pak Hei','黃柏曦'],['26115','Yau Kam Hin','邱錦軒'],['26117','Yeung Tsz Hin','楊梓軒'],['26120','Yip Yin Ting','葉彥廷']]
+};
+const extraRoster={
+'1C':`26010|1C01|Chau Tsz Yin|周芷妍
+26020|1C02|Cheung Ngo Ling|張敖羚
+26026|1C03|Chow Hiu Laam|周曉嵐
+26029|1C05|Fok Yi Ching|霍苡晴
+26037|1C06|Hong Ting Nga|洪廷雅
+26038|1C07|Huang Sze Yu|黃思瑜
+26050|1C08|Lam Ching Yee|林靜儀
+26053|1C09|Lam Ka Wai|林伽潓
+26064|1C10|Lee Uen Na|李宛娜
+26068|1C11|Li Ka Yu|李嘉瑜
+26074|1C12|Liu Yan Hei|廖恩希
+26088|1C13|Ng Yan Yin|伍殷賢
+26090|1C14|Pan Ziyan|盤梓妍
+26093|1C15|Tam Sze Man|譚楒䅼
+26011|1C16|Chau Wang Kit|周宏傑
+26013|1C17|Chen Jiawei|陳家維
+26016|1C18|Cheng King Yu Alfred|鄭敬愉
+26023|1C19|Cheung Yui Lam|張睿霖
+26041|1C20|Kong Pak Hei|江柏希
+26042|1C21|Kwok Chi Yuk|郭智昱
+26046|1C22|Lai Chun Long|黎晉朗
+26047|1C23|Lai Fung Hang|賴鋒恆
+25069|1C24|Li Sze Yin|李思延
+26070|1C25|Liang Yaobang|梁耀邦
+26071|1C26|Lin Ka Yi|林嘉懿
+25075|1C27|Lo Man Pok|羅文博
+26077|1C28|Lui Chi Long|呂智朗
+26095|1C29|Tsang Chun Hei|曾俊熹
+26101|1C30|Tsui Chun Ho|崔晉豪
+26105|1C31|Wong Chun Ho|王駿浩
+26106|1C32|Wong Hao Ting|黃浩庭
+26130|1C33|Wong Ying Lam|王映霖
+26131|1C34|Shum Yau Shelley|沈柔`,
+'1D':`26001|1D01|Au Hiu Ching|歐曉晴
+25029|1D02|Dai Nga Ngai|戴雅藝
+26036|1D03|Ho Mandy Mei Ying|何美盈
+26056|1D04|Law Cheuk Lee Clara|羅卓莉
+26059|1D05|Lee Chi Wai|李慈慧
+26063|1D06|Lee Tsz Yu Charis|李芷妤
+26065|1D07|Lee Yee Sin|李依倩
+26073|1D08|Ling Ling|凌菱
+26075|1D09|Lo Yee Lam Rosette|盧依琳
+26081|1D10|Luo Tsz Yi|羅子懿
+26087|1D11|Ng Tsz Ying|吳芷瑩
+26091|1D12|Shi Yixin|施伊芯
+26094|1D13|Tam Tsz Yau|譚芷柔
+26096|1D14|Tse Sze Nga|謝思雅
+26099|1D15|Tsoi Yee Ching|蔡以澄
+26102|1D16|Wang Jing Ki|王婧琪
+26113|1D17|Wong Yeuk Hei|王若熹
+26002|1D18|Cai Lok Ho|蔡樂豪
+26015|1D19|Cheng Kin Ho|鄭健浩
+26025|1D20|Chow Ching Tang Lucas|周靖騰
+26028|1D21|Chow Tin Ho|鄒天皓
+26032|1D22|Ho Cheuk Hei|何卓禧
+26039|1D23|Hui Yui Hin|許睿軒
+26051|1D24|Lam Fong Yuen|林方遠
+26057|1D25|Law Chun Fung|羅竣楓
+26067|1D26|Li Cheuk Hin|李卓軒
+26069|1D27|Li Tsz Ho|李梓浩
+25074|1D28|Liu Kaiye|劉凱燁
+25080|1D29|Luk Chue Hong|陸佇航
+26089|1D30|Nie Pui Him|聶沛謙
+25088|1D31|Poon Ho Chit|潘浩哲
+26119|1D32|Yin Jayden Ho Man|鄞晧珉
+26124|1D33|Zhong Ho Hung|鍾昊雄`,
+'2A':`25025|2A01|Chong Yi Lam|莊銥霖
+25038|2A02|Hung Nok Yan|洪諾忻
+25042|2A03|Kwok Ho Yi|郭可兒
+25127|2A04|Lo Sze Yu Lynette|盧詩雨
+25094|2A05|Tang Cheuk Kiu|鄧卓翹
+25096|2A06|Tsang Yin Nga|曾妍雅
+25128|2A07|Wang Jiaxin|王嘉馨
+25101|2A08|Wang Qiuya|王秋雅
+25110|2A09|Wong Yan Mei|黃恩薇
+25112|2A10|Wong Yuen Hin|黃遠牽
+25115|2A11|Yeung Wai Lam|楊慧琳
+25116|2A12|Yip Hoi Wan|葉凱云
+25119|2A13|Yiu Hung Fei|姚虹妃
+25121|2A14|Yu Yuet Yi|余悦沂
+25123|2A15|Yung Sum Yuet|容森玥
+25010|2A16|Chan Yau Lam|陳宥霖
+25016|2A17|Cheng Shing Chun|鄭丞竣
+25018|2A18|Cheng Tsz Yu|鄭子儒
+25022|2A19|Cheung Wai Yan|張懷恩
+25027|2A20|Chow Ho Kwan|周皓鈞
+25043|2A21|Kwok Yik|郭奕
+25046|2A22|Lai Ka Him|賴家謙
+25056|2A23|Lau Yiu Sen|劉耀晨
+25057|2A24|Law Yuet Him|羅悦謙
+25061|2A25|Lee Yin Lam|李彥霖
+25063|2A26|Leung Hiu Fung Hugo|梁曉峰
+25066|2A27|Li Chun Hei|李俊熙
+25073|2A28|Lin Shing Hei|林承熙
+25100|2A29|Wah Tin Lok|華天樂
+25105|2A30|Wong Kwun Nam|黃冠男
+25109|2A31|Wong Wai Lok|黃懷樂
+25114|2A32|Yang Yu Hin|楊宇軒`,
+'2B':`25007|2B01|Chan Pui Kei|陳姵琦
+25009|2B02|Chan Tze Yau|陳子悠
+25012|2B03|Chen Peiting|陳佩婷
+25021|2B04|Cheung Tsz Yin|張梓妍
+25036|2B05|Hon Cheuk Wing Aily|韓卓穎
+25052|2B06|Lam Wing Chi|林泳芝
+25054|2B07|Lau Tsz Yin|劉梓妍
+25070|2B08|Li Wai Ka|李瑋嘉
+25084|2B09|Mak Hei Tung|麥晞彤
+25095|2B10|Tsang Lok Ching|曾樂晴
+25118|2B11|Yip Man Ching|葉潣澄
+25003|2B12|Chan Chun Kai|陳雋楷
+25011|2B13|Chang Chi Lung|張智龍
+25020|2B14|Cheung Ching Ho|張政鎬
+25026|2B15|Chow Hau Yat|周巧逸
+25031|2B16|Fung Ming Yat Tomy|馮名逸
+25037|2B17|Huang Kwok Kwan|黃國坤
+25129|2B18|Huang Wai To|黃偉濤
+25044|2B19|Kwong Chun Yin Carlos|鄺俊諺
+25048|2B20|Lai Pak Him|黎柏謙
+25055|2B21|Lau Wan Shun|劉雲信
+25072|2B22|Lin Shing Hang|林承鏗
+25078|2B23|Lu Yanda|呂彥達
+25083|2B24|Ma Lok Him|馬諾謙
+25085|2B25|Ng Ho Ming|吳浩銘
+25087|2B26|Pong Chun Yan|龎竣仁
+25091|2B27|Siu King Hin|蕭景軒
+25092|2B28|Tai Wing Chun|戴永遵
+25097|2B29|Tse Cheuk Him|謝卓謙
+25103|2B30|Wong Hoi Ho|黃海昊
+25106|2B31|Wong Pak Long|黃柏朗
+25111|2B32|Wong Yik Sum|王奕森
+25120|2B33|Yu Shong Yu|余爽語`,
+'2C':`25001|2C01|Au Wing Yin Renie|區詠賢
+25125|2C02|Chan I Ching|陳苡晴
+25126|2C03|Cheng Ying Lee|鄭映莉
+25030|2C04|Deng Ying|鄧瑩
+24304|2C05|Fu Nga|傅雅
+25045|2C06|Kwong Yee Ching|鄺依晴
+25050|2C07|Lam Hei Tung|林希彤
+25058|2C08|Lee Hoi Yan|李海恩
+25065|2C09|Lew Ka Ying|廖嘉瑩
+25067|2C10|Li Hei Yee Haley|李喜兒
+25090|2C11|Shi Sum Yuet Sally|石心玥
+24213|2C12|Zeng Sum Yu|曾心瑜
+25002|2C13|Cai Man Kuen|蔡文權
+24118|2C14|Cheng Ho Hin|鄭皓軒
+24218|2C15|Cheung Tsun Sing|張浚昇
+25023|2C16|Cheung Yau Lun|張祐綸
+25028|2C17|Chow Pak Yuen|周柏源
+24121|2C18|Chung Pak Hei|鍾栢熙
+25033|2C19|He Tsz Ho|何梓豪
+25039|2C20|Hung Yat Hin|洪逸軒
+25053|2C21|Lao Tsz Chung|老梓聰
+25068|2C22|Li King Ho|李景皓
+25071|2C23|Liang Pak Wa|梁柏華
+25076|2C24|Lo Tsz Ho|羅梓顥
+25089|2C25|Poon Lok Yin|潘珞言
+25093|2C26|Tam Tsz Ho|譚梓昊
+25102|2C27|Wong Ho Chun|王可俊
+24229|2C28|Wong Hoi Tsun|黃凱浚
+25104|2C29|Wong Kin Ting Justin|王健庭
+25107|2C30|Wong Tsz Yeung|黃梓洋
+25117|2C32|Yip Lam|葉林`,
+'2D':`25008|2D01|Chan Tsz Kwan|陳芷君
+25014|2D02|Chen Yixuan|陳伊璇
+25024|2D03|Choi Gloria|蔡釺翽
+25035|2D04|Ho Lok Yi|何樂兒
+25047|2D05|Lai Ka Ying|黎嘉盈
+25049|2D06|Lai Tsz Wa|黎芷華
+25051|2D07|Lam Siu Kwan|林少筠
+25059|2D08|Lee Ming Yin|李銘嫣
+25060|2D09|Lee Tsz Yu|李梓瑜
+25079|2D10|Lui Tsoi Man|雷采文
+25099|2D11|Tsui Hoi Ching Chrissie|徐凱晴
+25108|2D12|Wong Wai Hei|黃惠浠
+24114|2D13|Wu Kiu|吳翹
+25005|2D15|Chan Ho Tin|陳灝天
+25006|2D16|Chan Kang On|陳鏡安
+25015|2D17|Cheng Cyrus|鄭鳴瀚
+25017|2D18|Cheng Tsz Ho|鄭梓灝
+25019|2D19|Cheung Chak Hei Hannes|張澤浠
+25032|2D20|Guan Zikun|關子坤
+25034|2D21|Heung Yat Kiu|鄉日橋
+25040|2D22|Hwang Yik Shun|黃易淳
+25041|2D23|Ip Chin Ki|葉展其
+25062|2D24|Leung Chun Yin Royce|梁晉諺
+25064|2D25|Leung Tsz Hin|梁梓軒
+24425|2D26|Lie Lok Man|李洛文
+25077|2D27|Lu Sheng He Ping|盧生合平
+25086|2D28|Ngan Siu Him|顏兆謙
+25098|2D29|Tse Chi Fung|謝志鋒
+24232|2D30|Yu Man Lok|余文諾
+25122|2D31|Yuen Chun Ho|袁振浩
+25124|2D32|Zhuo Chin Yuet|卓展閱`,
+'3A':`24301|3A01|Chan Sze Ching|陳詩晴
+24202|3A02|Chan Tin Yu|陳天渝
+24405|3A03|Cheung Yuen Ching|張苑晴
+24406|3A04|Chu Ka Ki|朱珈淇
+24408|3A05|Hung Ling Yuet|洪綾玥
+24207|3A06|Lin Zhi Shan|林智珊
+24111|3A07|Mak Man Chun|麥文溱
+24208|3A08|Sin Ying Sum|冼楹芯
+24310|3A09|Su Wing Tung|蘇泳彤
+24311|3A10|Tsui Sze Yin|徐詩研
+24410|3A11|Wong Cheuk Ying|王卓盈
+24210|3A12|Wong Ching Yan|黃澄恩
+24312|3A13|Wong Ching Yu|黃靜渝
+24415|3A14|Au Chun Cheuk|區晉綽
+24214|3A15|Cai Junlin|蔡俊霖
+24115|3A16|Cai Junyu|蔡俊煜
+24116|3A17|Cai Wenwu|蔡文武
+24315|3A18|Chan Hin Pak|陳顯柏
+24316|3A19|Chan Pak Hei|陳柏熙
+24418|3A20|Chan Yu Hin|陳宇軒
+24217|3A21|Cheng Shun Hei|鄭舜熙
+24421|3A22|Kwong Tsz Him|鄺子謙
+24422|3A23|Lai Man Hin|賴文軒
+24325|3A24|Lam Pak Kiu Dash|林柏僑
+24326|3A25|Lau Pak Yiu|劉柏燿
+24124|3A26|Lau Tsoek Kei|劉卓琦
+24223|3A27|Lee Jan Yao|李殷宥
+24423|3A28|Li Cheuk Hin|李卓軒
+24427|3A29|Luo Wai Chun|羅煒竣
+24127|3A30|Sridokmai Phattharaphon|施永恒
+24227|3A31|Tong Pang Yu|湯鵬宇
+24330|3A32|Tsai Yu Kit|蔡羽傑
+24431|3A33|Yu Ho Ching|余皓正`,
+'3B':`24402|3B01|Chan Chi Ching|陳鿊晴
+24101|3B02|Chan Lok Yi|陳樂兒
+24201|3B03|Chan Oi Lam|陳愛霖
+24102|3B04|Chan Sum Kiu|陳心蕎
+24404|3B05|Chau Suet Ying|周雪盈
+23101|3B06|Chui Tsz Nga|徐子雅
+24205|3B07|Lam Yik|林奕
+24306|3B08|Lau Sea Son Season|劉斯辰
+24307|3B09|Lin Hei Ting|林熙婷
+24109|3B10|Lui Hoi Lam|呂海琳
+24113|3B11|Wong Tsz Yau|黃子悠
+24314|3B12|Yiu Hoi Ching Janice|姚凱澄
+24212|3B13|Yu Kai Ying Heby|余佳瑩
+24417|3B14|Chan Gorden|陳法辛
+24117|3B15|Chan Kwan Leuk|陳鈞略
+24319|3B16|Cheung Hei Lok|張希樂
+24120|3B17|Chung Ching Hei|鍾晸曦
+24219|3B18|Chung Pak Yin Aydan|鍾柏賢
+24322|3B19|Hu Fei|胡斐
+24122|3B20|Huang Tsz Hin|黃子軒
+24222|3B21|Lai Cheuk Yin|黎卓彥
+24324|3B22|Lai Kwan Ho|賴軍豪
+24426|3B23|Lo Chak Long|盧澤朗
+24125|3B24|Lo Ho Wang|羅皓泓
+24126|3B25|Lo Yung Wan|盧雍允
+24329|3B26|Siu King To|蕭敬濤
+24225|3B27|Sun Tsz Yeung|孫子揚
+24130|3B29|Wong Chun Hin|黃震軒
+24429|3B30|Wong Sing Ho|黃星皓
+24131|3B31|Wu Kai Man|吳啓民
+24132|3B32|Yiu Ka Kit|姚迦傑
+24332|3B33|Zhong Zhi Hong|鍾智鴻`,
+'3C':`24401|3C01|Au-Yeung Hiu Tung|歐陽曉彤
+24403|3C02|Chan Hei Tung|陳晞童
+24103|3C03|Chung Hyun Nga|鍾媗雅
+24104|3C04|He Yuxin|何雨欣
+24305|3C05|Kwok Mei Hei|郭美希
+24106|3C06|Kwok Pui Yin|郭佩諺
+24107|3C07|Lee Ho Ching Zita|李皓澄
+24108|3C08|Lin Ching Hei|林晴熙
+24309|3C09|Ngai On Yee|魏安儀
+24112|3C10|Tse Wing Yin|謝潁姸
+24411|3C11|Wong Sze Ching|黃詩晴
+24412|3C12|Wong Wing Yee|黃穎怡
+24313|3C13|Yip Pui Kiu|葉佩翹
+24215|3C14|Cai Yao Wen|蔡耀文
+24216|3C15|Chan Ngai Long|陳藝朗
+24318|3C16|Cheung Cheng Jaden|張靖
+23314|3C17|Fung Tsz Long|馮子朗
+24221|3C18|Ho Tsz Wang|何梓弘
+23319|3C19|Lai Yan Ho|黎恩浩
+21219|3C20|Lam Kwun Yin|林冠賢
+24327|3C21|Lee Jun Ming|李浚銘
+24424|3C22|Li Hiu Lui|李曉磊
+23224|3C23|Liang Jiahong|梁嘉鴻
+24328|3C24|Lo Wang Lok|羅泓濼
+24226|3C26|Tam King Wang|譚敬弘
+23227|3C27|Tiu Shing Nam|刁勝藍
+24428|3C28|Wong Ray Yui Long|黃銳朗
+23331|3C29|Wu Henry|吳縉樺
+24331|3C30|Yau Chun Yuen|邱俊源
+24430|3C31|Yim Ki Chun Eddie|嚴麒俊
+24432|3C32|Yu Wai Ting|余煒霆
+24231|3C33|Wu Hayden Ching Hei|胡靖熙
+26301|3C34|Shum Chun Sheryl|沈臻`,
+'3D':`24203|3D01|Cheng Nga Tan|鄭雅丹
+24302|3D02|Cheung Cheuk Yu Athena|張焯諭
+24204|3D03|Chow Fat Lai|周法拉
+24303|3D04|Fan Tsz Ling|范芷綾
+24105|3D05|Huang Chiu Ming|黃釗銘
+24206|3D06|Leung Yan Wai|梁恩惠
+24409|3D07|Leung Yuen Chi|梁菀芝
+24308|3D08|Lui Pui Lam|呂沛琳
+24110|3D09|Ma Ho Ying|馬可瑩
+24209|3D10|Tang Tsz Ching|鄧子晴
+24211|3D11|Wong Yee Yin|黃綺妍
+24413|3D12|Yang Tsz Yu|楊梓瑜
+24414|3D13|Yu Ying Tung|余映彤
+24416|3D14|Au Ho Hin|歐灝軒
+23212|3D15|Chan Chun Yu|陳俊宇
+23410|3D16|Chan Pak To|陳柏滔
+24317|3D17|Chen Guoming|陳國明
+24419|3D18|Chen Haohang|陳浩航
+24119|3D19|Cheung Cheuk Lam|張卓霖
+24320|3D20|Chung Chi Hei|鍾智熺
+24321|3D21|Fong Pak Hin|方柏軒
+24420|3D22|Fong Sin Lai|方善禮
+24220|3D23|Fung Pak Hei|馮柏熹
+23315|3D24|Ho Hau Pan|何孝斌
+24323|3D25|Hui Hin Ming|許軒銘
+24123|3D26|Kong Yu Fei|江宇飛
+23222|3D27|Li Leo|范昱寬
+23225|3D28|Shen Hai Bo|慎海博
+24224|3D29|Shi Yu Zhe|施宇哲
+23228|3D30|Tsang Chung Ting|曾仲霆
+24228|3D31|Wei Tin Chak|魏天澤
+24129|3D32|Wong Chun Hei|黃晉晞
+24230|3D33|Wong Tsun Ki|黃浚騏`
+};
+for(const [c,data] of Object.entries(extraRoster))roster[c]=data.trim().split('\n').map(line=>{const [id,ref,en,zh]=line.trim().split('|');return [id,en,zh,ref]});
+const addedRoster={
+'4A':`23302|4A01|Cheng Hei Ching|鄭曦晴
+22402|4A02|Cheng Hoi Tung Hanaa|鄭海桐
+23303|4A03|Chow Yu Ching|周雨澄
+23202|4A04|Fu Chi Ki|傅智棋
+23203|4A05|Fung Man Kiu|馮文蕎
+23102|4A06|Lai Nok Sze|黎渃思
+23204|4A07|Lam Sze Yuen|林思遠
+23406|4A08|Li Tsz Yuet|李紫悅
+25301|4A09|Tan Ho Dan|譚皓丹
+23309|4A10|Tse Chin Ching|謝芊澄
+23208|4A11|Wan Wan Hei|温韻煕
+25302|4A12|Wang Miaoyi|王妙一
+23107|4A13|Wong Hoi Ching Hailey|黃海澄
+23209|4A14|Wong Sze Nga Lavina|黃詩雅
+23210|4A15|Wong Yu Luk|黃俞綠
+23108|4A16|Xie Bing Qi|謝冰琪
+23310|4A17|Yiu Hoi Yan|姚暟欣
+23110|4A18|Cai Vincent|蔡佳豪
+23412|4A19|Cheng Long Yi Jesse|鄭朗義
+22116|4A20|Cheng Siu Wai|鄭少維
+23413|4A21|Cheng Wang Chak|鄭宏澤
+23414|4A22|Cheung Long Ching|張朗程
+23215|4A23|Fong Chi Hei|方智熙
+22119|4A24|Hon Kalen|韓琋林
+23217|4A25|Hung Tsz Ho|洪梓皓
+23419|4A26|Lam Ching Hei|林靖曦
+23117|4A27|Lam Pak Kiu|林柏翹
+23321|4A28|Lam Tsz Bok|林子博
+23220|4A29|Lau Lok Yin|劉洛賢
+23324|4A30|Lee Wai Hang|李偉恒
+23424|4A31|Lin Rui Tao|林睿濤
+23123|4A32|Ng Yuanhong|吳元泓
+22326|4A33|Ng Yat Tin|吳逸天`,
+'4B':`23304|4B01|Hon Nok Yan|韓諾欣
+22306|4B02|Hui Wing Laam|許穎嵐
+23251|4B03|Li Hei Man|李琋敏
+23407|4B04|To Kwong Yan|涂廣欣
+23207|4B05|Tong Man Ki|唐敏淇
+23109|4B06|Zhang Xitong|張晞童
+23211|4B07|Au Chun Ho|區俊皓
+23111|4B08|Chan Chun Man Matthew|陳進文
+23112|4B09|Chan Ho Hin|陳皓軒
+23311|4B10|Chan Tsz Chun|陳子進
+22113|4B11|Chang Pak Ho|鄭栢浩
+23213|4B12|Chen Chak Ming|陳澤銘
+23411|4B13|Chen Chun Ho|陳俊豪
+23415|4B14|Chung Pak Tung|鍾柏童
+23214|4B15|Fan Chun Long|范振朗
+22316|4B16|Fung King Yuen|馮景源
+23418|4B17|Kong Pak Him|江柏謙
+23218|4B18|Lau Hei Lim|劉曦濂
+23219|4B19|Lau Ho Ming Carson|柳皓銘
+23118|4B20|Lee Chun Hei Javan|李駿希
+23221|4B21|Leung Tsz Yin|梁子賢
+22325|4B22|Ng Tsun Yin|吳峻賢
+23428|4B23|Su Yingxuan|蘇穎軒
+23124|4B24|To Man Hin|杜文軒
+23429|4B25|Tong Kam Yin|湯錦賢
+23125|4B26|Tsang Yau Him|曾佑謙
+23329|4B27|Tse Lee|謝利
+22428|4B28|Wong Ching Hei|黃政熙
+23127|4B29|Wong Chun Wai|王焌維
+23230|4B30|Wong Yik Hin|黃奕軒
+23231|4B31|Yip Lam Him|葉霖謙
+23131|4B32|Zhang Chenxing|張晨興
+23332|4B33|Zhang Man Fai|張文輝`,
+'4C':`23301|4C01|Chan Ying Wai|陳映慧
+24251|4C02|Cheung Ho Yee|張可怡
+25303|4C03|Huang Shiyi|黃詩怡
+23404|4C04|Kwok Sing Yu|郭星語
+23103|4C05|Leung Sik Yuet|梁晰悅
+23405|4C06|Leung Tina Tin Ying|梁天盈
+23105|4C07|Lui Cheuk Ka|呂卓珈
+21109|4C08|Shum Cheuk Yau|沈綽悠
+22410|4C09|Wong Hau Yin|黃孝言
+22211|4C10|Wong Tsz Ching|黃子晴
+23312|4C11|Chau Cho San|周楚燊
+23216|4C12|Ho Ka Long|何嘉朗
+23316|4C13|Hon Darran|韓斯朗
+23114|4C14|Hung Ho Ming|洪浩銘
+23115|4C15|Hung Ling Pui|孔令沛
+23317|4C16|Kong Shiu Jhun|江肇遵
+23116|4C17|Lai Ho Yeung|黎皓陽
+23318|4C18|Lai Sin Hang|黎善恒
+23420|4C19|Lam Ka Wang|林家宏
+23322|4C20|Lam Tsz Long Rex|林梓朗
+23421|4C21|Lau Chin Wang|劉展宏
+23423|4C22|Lee Kin Hei|李鍵希
+23119|4C23|Lee Yat Yin|李逸言
+23223|4C24|Li Jiaxing|李家興
+23120|4C25|Li Yuen Hei|李炫羲
+23425|4C26|Liu Chun Yin|劉振賢
+23121|4C27|Mak Cheuk Hin|麥卓軒
+23427|4C28|Mo Ho Hei|毛浩晞
+23327|4C29|Ng Shing Yin|吳晟賢
+22130|4C30|Zheng King Hei Darius|鄭景曦
+23132|4C31|Zhong Chun Ho|鍾俊灝
+26401|4C32|Lu Junyu|陸俊宇
+26402|4C33|Deng Xuxiang|鄧栩翔
+26403|4C34|Nella Vidova|Nella`,
+'4D':`23401|4D01|Chan Ka Ki|陳嘉淇
+23402|4D02|Cheng Wan Yee|鄭韻儀
+23201|4D03|Ching Ying Yee Debbie|程映儀
+23305|4D04|Huang Yaying|黃雅茵
+23205|4D05|Lam Yoga|林宥珈
+23306|4D06|Liu Fong Ping|劉芳冰
+23104|4D07|Lo Wing Sum Danielle|盧泳心
+23253|4D08|Mok Sum Yi|莫心怡
+23307|4D09|Ng Mei Lam|吳美琳
+23206|4D10|Su Hiu Ying|蘇曉瑩
+23308|4D11|Tam Hau Tung|譚考桐
+23106|4D12|Tang Pui Yi|鄧貝兒
+23408|4D13|Wu Hiu Ying|胡曉盈
+22111|4D14|Zhu Jingyin|朱靖茵
+22114|4D15|Chen Hoi Pok|陳海博
+23113|4D16|Chow Pui Chun|周培俊
+23416|4D17|Fung Yuk Kin|馮旭鍵
+23320|4D18|Lai Yat Jun Hugo|黎一津
+23323|4D19|Lau Chung Hin|劉誦軒
+23422|4D20|Law Ken|羅浩華
+23325|4D21|Li Ho Him|李浩謙
+23326|4D22|Ma Chun Kiu|馬雋翹
+23426|4D23|Mak Cheuk Kiu|麥焯喬
+23122|4D24|Man Chun Long|文俊朗
+23328|4D25|Ngan Siu Kit|顏兆傑
+23226|4D26|Tang Cheuk Lam Charles|鄧卓林
+23430|4D27|Tsang Yee Kwan|曾意鈞
+23126|4D28|Wan Yuk Kwan|尹旭均
+23128|4D29|Wong Ka Long Carlos|黃珈朗
+23129|4D30|Wong Pak Yin Gabriel|黃柏諺
+23330|4D31|Wong Wing Huen|黃穎烜
+23130|4D32|Yip Tsun Yu|葉峻渝`,
+'5A':`22101|5A01|Chan Kit Kwan|陳潔君
+22401|5A02|Chan Yuen Ying|陳婉瑩
+22102|5A03|Chau Siu Hau|周小巧
+26501|5A04|Chen Zhiyue|陳知悅
+22301|5A05|Cheng Yuen Yung|鄭琬融
+22302|5A06|Cheung Cheuk Yiu Vanessa|張焯堯
+22202|5A07|Cheung Tsz Yin|張紫然
+22404|5A08|Foo Kei Ching|傅紀程
+22304|5A09|He Shiqing|何詩情
+22307|5A10|Li Ka Yee Selena|李嘉儀
+22409|5A11|Lin Yongxin|林泳欣
+22309|5A12|Pu Jiarui|蒲佳芮
+22312|5A13|Tsang Tsz Ying|曾紫螢
+22412|5A14|Yu Mei Hei|余美希
+22109|5A15|Yuen Ho Yan|袁可欣
+22110|5A16|Zhan Kelly Hoihing|詹鎧興
+22112|5A17|Chan Lit Man|陳烈文
+21316|5A18|Cheuk Pak Hei|卓柏希
+22417|5A19|Cheung Cheuk Hei|張灼熙
+22214|5A20|Cheung Man Fung|張文烽
+22315|5A21|Chung Yiu Tung|鍾耀瞳
+22118|5A22|Ho Ngo|何傲
+22217|5A23|Koo Lap Hang|辜立行
+22321|5A24|Leung Sze Pok|梁斯博
+22324|5A26|Luo Zixu|羅梓旭
+22122|5A27|Ng Chi Kong|吳智江
+22123|5A28|Ng Chun Hei|伍俊羲
+22327|5A29|Tong Ho Yan|湯皓仁
+22127|5A30|Tseung Man Hing|蔣文慶
+22230|5A31|Wong Yuen Hang|黃元亨
+22430|5A32|Yan Lok Wing|殷樂穎
+25408|5A33|Yeung Wa Hin|陽華軒`,
+'5B':`22403|5B01|Cheng Hoi Ying|鄭凱瑩
+22204|5B02|Fan Wing Shun|范詠淳
+22305|5B03|Huang Yuya|黃鈺雅
+22405|5B04|Hui Kai Yam|許佳音
+22406|5B05|Lan Tsz Ching|藍紫晴
+22205|5B06|Li Ya Man|李雅雯
+22310|5B07|Siu Ying|蕭溋
+21110|5B08|So Wan Ching|蘇韻靜
+22411|5B09|Wong Hoi Ching|黃凱澄
+21210|5B10|Yeung Tang Ki|楊登祺
+22108|5B11|Yu Xinyan|余心妍
+21212|5B12|Zheng Ka Yan|鄭嘉欣
+22413|5B13|Chan Ching Lam|陳靖林
+22213|5B14|Chan Chun Hong|陳俊康
+22416|5B15|Chen Aoyu|陳奧宇
+22313|5B16|Chen Hao Xuan|陳浩軒
+22115|5B17|Chen Liexi|陳烈烯
+22420|5B18|Fong Tsz To|方梓滔
+22117|5B19|He Tianle|何添樂
+22421|5B20|Jiang Xinkai|江心凱
+22318|5B21|Kwok Wai Shuen|郭偉旋
+22319|5B22|Lam Xi Ye|林禧曄
+22220|5B23|Lau Pui Cheung|劉沛祥
+22223|5B24|Lee Chun Hang|李晉亨
+22120|5B25|Li Pak Yin|李柏燃
+22121|5B26|Lo Tsun Ki Happy|勞浚棋
+22227|5B27|Mo Cho Kiu|毛楚僑
+21424|5B28|Ng Ka Chak|吳家澤
+22427|5B29|Tong Wai Ho|唐煒昊
+21130|5B30|Tsui Cho Hin|徐楚軒
+22328|5B31|Wu Ki Fan|胡麒番
+22231|5B32|Yeung Chung Hei Haydn|楊仲禧
+26503|5B33|Zhang Wanxin|張琬訢`,
+'5C':`22201|5C01|Chen Shiqi|陳詩淇
+22303|5C02|Chu Sui Hei|朱瑞曦
+25406|5C03|He Zixuan|何梓萱
+22407|5C04|Leung Chung Ying Angel|梁仲瑩
+26502|5C05|Liang Leyan|梁樂妍
+25403|5C06|Sun Yufei|孫于斐
+22207|5C07|Tam Ching Yin|譚菁賢
+22208|5C08|Wan Eunice|尹善柔
+22210|5C09|Wong Nok Ching|王諾晴
+22107|5C10|Wong Sze Ching|王思澄
+23254|5C11|Xiao Qiyun|肖淇勻
+25411|5C12|Ye Ruo Yan|葉若嫣
+22212|5C13|Yu Yat Tung|余日彤
+22414|5C14|Chan Suen Ching|陳宣政
+22314|5C15|Cheung Pak Ho|張柏豪
+22418|5C16|Cheung Yuk Hei|張煜浠
+22419|5C17|Choi Kwan Long|蔡君朗
+22216|5C18|Chu Ho Kin|朱灝堅
+22317|5C19|Hung Chun Ngai|洪俊毅
+22422|5C20|Lee Chi Hang|李志鏗
+22320|5C21|Lee Shing Him|李承謙
+22424|5C22|Li Chun Kit|李俊傑
+22425|5C23|Li Yu Hin|李宇軒
+22124|5C24|Sin Aaron|冼瑞傑
+22126|5C25|Tam Wai Pong|譚鍏邦
+22228|5C26|Wong Chun Hei|黃俊曦
+21427|5C27|Wong Ho Him|黃昊謙
+22229|5C28|Wong Lai Shun|黃禮信
+25407|5C29|Xian Kai Ho|冼繼灝
+22431|5C30|Yeung Tsz Kwan|楊子鈞
+22329|5C31|Yu Chun Ki|余浚淇
+22331|5C33|Zheng Jiakun|鄭嘉堃`,
+'5D':`22103|5D01|Cheng Kiu Hei|鄭喬曦
+25401|5D02|Cheng Wing Sum|鄭穎心
+22203|5D03|Chu Wai Ka Ellie|朱緯嘉
+22104|5D04|Chung Sum Sin|鍾心善
+22105|5D05|Leung Hei Lam|梁晞霖
+21106|5D06|Li Tsz Yin|李紫彦
+22408|5D07|Liang Joanne Chung Yan|梁頌恩
+25402|5D08|Liu Fangyu|劉芳妤
+23252|5D09|Mak Yi Ching|麥苡澄
+22106|5D10|Ng Tung Man|吳冬雯
+22311|5D11|Su Yingqi|蘇穎淇
+25404|5D12|Teng Zixuan|滕子旋
+21111|5D13|Wong Carmen|王嘉雯
+22209|5D14|Wong Hoi Nam|王愷萳
+21116|5D15|Chan Hoi Chiu|陳凱超
+20115|5D16|Chu Pak Lun|朱珀麟
+21416|5D17|Fan Wing Chi|范穎誌
+22218|5D18|Kwok Ka Shing|郭嘉誠
+22219|5D19|Lau Cheuk Lam|劉卓霖
+22221|5D20|Lau Yik Tsun|劉奕浚
+22222|5D21|Law Tsun Fung|羅浚鋒
+22322|5D22|Li Junxi|李俊希
+22225|5D23|Li Po Lung|李寶龍
+22323|5D24|Liang Hoi Kan|梁凱勤
+22226|5D25|Liu Yang Cheng|劉揚城
+22125|5D26|Sun Ming Shun|孫銘醇
+22429|5D27|Wong Tsz Kit|黃梓杰
+20329|5D28|Wu Wai Yin|胡瑋言
+22232|5D29|Yim Kwun Kit|嚴冠傑
+22128|5D30|Yim Pak Hei|嚴柏熹
+22129|5D31|Yung Tsz Yeung|翁梓揚
+22330|5D32|Zhang Tsun Yuen|張峻源
+21220|5D33|Leung Tsz Hin|梁子軒`,
+'6A':`21201|6A01|Au-Yeung Yuen Chi|歐陽婉姿
+21202|6A02|Cheng Tsung Ki|鄭宗琦
+21402|6A03|Fung Sum Yau|馮心悠
+21102|6A04|Ip Ling Tung|葉玲彤
+21407|6A05|Leung Hiu Laam|梁曉嵐
+24452|6A06|Li Jing Yi|李靜宜
+21306|6A07|Liu Keyan|劉科延
+20407|6A08|Liu Yung Ching|廖雍澄
+21107|6A09|Mai Xiaoting|麥曉婷
+21409|6A10|Ng Chau Ying|吳秋瑩
+25504|6A11|Qu Pinxuan|曲品宣
+21410|6A12|Tong Kun Qi|唐韵琪
+21112|6A13|Wong Yee Ching|黃綺晴
+21314|6A14|Chan Dam Ming|陳澹明
+21119|6A15|Cheng Wing Tai|鄭永泰
+20214|6A16|Cheung Shing Hin|張誠軒
+21317|6A17|Hon Chun Hei|韓振熙
+21418|6A18|Lai Pun Wang|賴本泓
+21419|6A19|Lam Yuen Fung|林遠峰
+20322|6A20|Lee Sheung Kwan|李尚鈞
+21318|6A21|Leung Ka Kiu Cary|梁家僑
+21126|6A22|Lo Fai Yeung|盧徽揚
+25503|6A23|Lou Fangze|羅方澤
+21320|6A24|Lui Ka Hei|呂嘉熙
+21223|6A25|Tong Hao Ting|唐浩庭
+21128|6A26|Tsang Hin Ho|曾憲濠
+21325|6A27|Tsang Kin Chung|曾建聰
+21426|6A28|Wong Cheuk Him|王卓謙
+21225|6A29|Wong Lok Him|黃樂謙
+21331|6A30|Wong Yin Cho|王延佐
+19430|6A31|Yuen Kai Hin|袁啟軒
+21430|6A32|Zou Hok Him|鄒學謙`,
+'6B':`21303|6B01|Lau Sin Yu|劉善瑜
+20106|6B02|Lau Wing Sze|劉泳詩
+21105|6B03|Law Cherie|羅子淇
+21205|6B04|Lee On Ying|李安盈
+21406|6B05|Lee Yuet Hei|李悅希
+21408|6B06|Leung Yuen Lam|梁琬琳
+21304|6B07|Li Nga Man|李雅雯
+21108|6B08|Ng Sin Tung|吳善曈
+21206|6B09|Tam Nga Lam|譚雅琳
+21411|6B10|Tsang Wing Yan|曾泳茵
+21209|6B11|Wong Lok Lam Miriam|黃樂霖
+21113|6B12|Yao Kai Kwan|姚佳君
+21117|6B13|Chan Ka Chun|陳嘉進
+21213|6B14|Chan Leong Him|陳亮謙
+21122|6B15|Kwok Wai Hoi|郭偉凱
+21218|6B16|Lai Tsz Lok|黎梓樂
+21123|6B17|Lam Siu On|林笑安
+21420|6B18|Leung Ka Fung|梁家鋒
+21124|6B19|Leung Tsz Hei|梁子晞
+21421|6B20|Li Sze Hang|李思恒
+21319|6B21|Li Yin Pok|李彥博
+21125|6B22|Lin Zihao|林子豪
+21221|6B23|Ma Chun Ho|馬俊豪
+21127|6B24|Mok Wai Kwan|莫維君
+21129|6B25|Tsang Pak Yu|曾栢宇
+21226|6B26|Wong Shun Hei|黃舜浠
+20131|6B27|Yip Chun San|葉俊燊`,
+'6C':`21301|6C01|Cheung Hay Ching|張晞晴
+25507|6C02|Dong Xinran|董欣然
+25506|6C03|Ge Shuhui|葛姝慧
+21204|6C04|Lau Hei Tung Helen|劉希彤
+21307|6C05|Mak Kai Yi|麥佳怡
+23355|6C06|Ouyang Rebecca|歐陽未未
+22151|6C07|Shiu Tsz Kwan|邵梓君
+20409|6C08|Wai Hau Kiu|韋巧喬
+21211|6C09|Zhang Man Zi|張曼芝
+25508|6C10|Zhang Zexuan|張澤萱
+24455|6C11|Zhou Sunny|周美茜
+21413|6C12|Au Hei Lim|歐晞簾
+21115|6C13|Chan Chun Pang|陳振鵬
+21414|6C14|Chan Chun Yin|陳俊言
+21118|6C15|Cheng Ka Lai Ambrose|鄭迦澧
+21216|6C16|Kan Hin Wang|簡衍泓
+21217|6C17|Kwok Ho Lam|郭皓霖
+21422|6C18|Li Tsz Ki|李梓祺
+21423|6C19|Mak Tsz Hin|麥子軒
+21323|6C20|Ng Kai Yuen|吳啟源
+21222|6C21|Ng Sze Chai|伍思齊
+21324|6C22|Tang Tsz Hin|鄧梓軒
+21326|6C23|Tse Wing Chun|謝泳臻
+21327|6C24|Tsoi Hiu Yin|蔡曉言
+21328|6C25|Tsui Tsz Lam|徐梓林
+21329|6C26|Tsui Yat Shun|徐逸瞬
+21428|6C27|Wong Ho Tsun|黃灝浚
+21229|6C28|Yang Youhao|楊佑豪
+21429|6C29|Zhang Ming Hui|張明栩
+21230|6C30|Zou Ruji|鄒汝基`,
+'6D':`21401|6D01|Chu Wing Yiu|諸泳遙
+21101|6D02|Fan Wan Ching|范韻晴
+25501|6D03|Fang Tsz Hin Leah|方紫軒
+21103|6D04|Kong Hiu Yi|江曉宜
+21405|6D05|Lam Tsz Ying|林芷瑩
+21308|6D06|Ng Man Hei Sarah|吳忞希
+21309|6D07|Ng Wing Yi|吳泳怡
+21207|6D08|Tse Chin Kiu|謝芊翹
+21412|6D09|Wong Wing Kiu Christy|黃詠翹
+24458|6D10|Xu Jiayi|徐佳怡
+21312|6D11|Zeng Hoi Yee|曾凱儀
+21114|6D12|Cai Chun Ip|蔡俊燁
+21215|6D13|Chen Zhenwei|陳震煒
+21120|6D14|Cheung Ching Yuet|張政悅
+21415|6D15|Chung Wing Hin|鍾穎軒
+21121|6D16|Kong Ming Hin|江名軒
+21417|6D17|Kwong Lut Ming|鄺律銘
+21321|6D18|Lung Ching Ho|龍正皓
+21322|6D19|Ng Chik Chor|伍植楚
+21228|6D20|Ng Ka Yu|吳家裕
+20126|6D21|Shing Ji Kiu Preston|盛梓僑
+21330|6D22|Wong Ho Him Ryan|王浩謙
+21131|6D23|Wong Tin Chun|黃天俊
+21227|6D24|Wu Fan|巫帆
+24459|6D25|Zheng Jiahao|鄭嘉豪`
+};
+for(const [c,data] of Object.entries(addedRoster))roster[c]=data.trim().split('\n').map(line=>{const [id,ref,en,zh]=line.split('|');return [id,en,zh,ref]});
+const $=id=>document.getElementById(id);let chosenType='',records=[],returnMode=false,overLimitOnly=false,canDeleteRecords=false,autoDownloadTimer=null;
+function studentRefFor(c,s,i){return s[3]||`${c}${String(i+1).padStart(2,'0')}`}
+function fillClassSelect(id,firstLabel=''){const el=$(id);el.replaceChildren();if(firstLabel){const first=document.createElement('option');first.value='';first.textContent=firstLabel;el.appendChild(first)}Object.keys(roster).sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;el.appendChild(o)})}
+fillClassSelect('filterClass','All classes');
+const teachers=[['Yeung Man Tak','楊文德校長'],['Yeung Siu Fung Betty','楊小鳳'],['Wong Mo Chi','王無姿'],['Kei Kai Yi','紀佳怡'],['Wong Yuk Yin','汪鈺妍'],['Ng Lai Man','伍麗敏'],['Chan Long Ting','陳朗庭'],['Ko Ka Ki Clara','高家淇'],['Wong Chun Lai','王俊麗'],['Chang Ka Sin Kasey','張嘉倩'],['Chung King Lam','鍾景琳'],['So Pui Yu','蘇佩瑜'],['To Chun Yin','杜俊賢'],['Leung Yee Ching','梁綺晴'],['Wong Ming Chun','黃明俊'],['Ma Kai Lun','馬啟倫'],['Ng Kit Har Susanna','吳潔霞'],['Choi Hoi Ki','蔡凱琪'],['Chui Man Lok','徐文洛'],['Wong Nga Yin','黃雅然'],['Chung Lam Lam','鍾霖霖'],['Tsoi Kwan Yin','蔡君賢'],['Li Long Kar Ilonka','李塱葭'],['Ho Kwun Ting','何冠廷'],['Hui Chun Kong','許俊江'],['Yam Ching Yee','任靜怡'],['Lau Shun Man Gladys','劉順敏'],['Lau Tin Kong','劉天港'],['Wong Man Tun','王文墩'],['Iqra Jawaid','韋穎嫻'],['Lau Hoi Fung','劉海峰'],['Tsang Cheuk Lam','曾卓霖'],['Choi Chun Hei','蔡俊熙'],['Chan Wai Ho','陳偉豪'],['Wong Ka Wun Rachel','黃嘉媛'],['Fok Hoi Ki','霍凱祈'],['Chan Kwok Wai','陳國偉'],['Pang Kwai Yin','彭貴讌'],['Wan Chung Lam','尹仲林'],['Wong Chi Hung Feray','黃志雄'],['Chan Man Hoi','陳文海'],['Wan Kwok Wing','溫國榮'],['Sin Wing Keung','冼永強'],['Chung Kai Lun','鍾啟倫'],['Lee Hong Ching','李康正'],['Chan Sze Wing','陳思𪷿'],['Chan Siu Mui','陳少梅'],['Leung Zoe Sylvia',''],['Wong Chi Chung','王梓聰'],['Ng Yiu Cho','伍耀祖'],['Leung Tan Fung','梁騰鋒'],['Yeung Ka Ki','楊嘉琪'],['Lam Hoi Kiu','林愷蕎'],['Lau Hiu Hing','劉曉卿'],['Ng Chun Ming','吳津明'],['Chung Vincent','鍾曙光'],['Cheung Yuet Yee','張月兒'],['Lin Kiu Yan','林僑欣'],['Chan Che Fung','陳智峰'],['Jacob William Lane','']];
+function fillTeacherSelect(id){for(const [en,zh] of teachers){const o=document.createElement('option');o.value=zh?`${en} (${zh})`:en;o.textContent=o.value;$(id).appendChild(o)}}
+fillTeacherSelect('teacherName');fillTeacherSelect('returnTeacherName');
+function localDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+$('recordDate').value=localDate();
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();if($('password').value!==APP_PASSWORD){$('loginMsg').textContent='Incorrect password. Please try again.';return}$('loginMsg').textContent='';$('loginArea').hidden=true;$('mainArea').classList.remove('hidden');$('userBar').classList.remove('hidden');$('userBar').classList.add('flex');await loadRecords();startDailyAutoDownload()});
+$('logoutBtn').onclick=()=>{stopDailyAutoDownload(); $('mainArea').classList.add('hidden');$('loginArea').hidden=false;$('userBar').classList.add('hidden');$('userBar').classList.remove('flex');$('password').value='';$('loginMsg').textContent='';};
+function progress(){let n=1;if(chosenType)n=2;if($('classSelect').value)n=3;if(Array.from($('studentSelect').selectedOptions).some(o=>o.value))n=4;if($('subjectSelect').value)n=5;$('progressText').textContent=`Step ${n} of 5`}
+document.querySelectorAll('.type-btn').forEach(b=>b.onclick=()=>{if(b.dataset.type==='交還功課'){returnMode=true;chosenType='';document.querySelectorAll('.type-btn').forEach(x=>x.classList.remove('active'));resetAfterType();$('classSelect').disabled=true;$('classSelect').innerHTML='<option value="">Select a record type first</option>';$('filterType').value='欠交功課';$('filterClass').value='';$('searchInput').value='';$('returnModeBanner').classList.remove('hidden');render();$('recordsSection').scrollIntoView({behavior:'smooth',block:'start'});progress();return}returnMode=false;$('returnModeBanner').classList.add('hidden');chosenType=b.dataset.type;document.querySelectorAll('.type-btn').forEach(x=>x.classList.toggle('active',x===b));$('classSelect').disabled=false;fillClassSelect('classSelect','Select a class');resetAfterType();progress()});
+function resetAfterType(){$('studentSelect').disabled=true;$('studentSelect').innerHTML='<option value="">Select a class first</option>';$('subjectSelect').disabled=true;$('subjectSelect').value='';$('remark').disabled=true;$('remark').value='';$('saveMsg').textContent=''}
+$('classSelect').onchange=()=>{const c=$('classSelect').value;$('studentSelect').replaceChildren();if(c)roster[c].forEach((s,i)=>{const o=document.createElement('option');o.value=s[0];o.textContent=`${s[1]} (${s[2]}) · ${studentRefFor(c,s,i)}`;$('studentSelect').appendChild(o)});$('studentSelect').disabled=!c;$('subjectSelect').disabled=true;$('subjectSelect').value='';$('remark').disabled=true;$('remark').value='';progress()};
+$('studentSelect').onchange=()=>{$('subjectSelect').disabled=!Array.from($('studentSelect').selectedOptions).some(o=>o.value);$('remark').disabled=true;$('remark').value='';$('subjectSelect').value='';progress()};
+$('subjectSelect').onchange=()=>{$('remark').disabled=!$('subjectSelect').value;progress()};
+function updateSaveEnabled(){$('saveBtn').disabled=!(chosenType&&$('classSelect').value&&Array.from($('studentSelect').selectedOptions).some(o=>o.value)&&$('subjectSelect').value&&$('remark').value.trim()&&$('teacherName').value)}
+$('remark').oninput=updateSaveEnabled;$('teacherName').onchange=updateSaveEnabled;$('returnTeacherName').onchange=render;
+$('saveBtn').onclick=async()=>{const c=$('classSelect').value,selectedIds=Array.from($('studentSelect').selectedOptions).map(o=>o.value).filter(Boolean),students=selectedIds.map(id=>roster[c]?.find(x=>x[0]===id)).filter(Boolean),remark=$('remark').value.trim();if(!chosenType||!c||!students.length||!$('subjectSelect').value||!remark||!$('teacherName').value){$('saveMsg').className='text-sm text-rose-600 min-h-5';$('saveMsg').textContent='Please complete the record type, class, student(s), subject, notes, and teacher fields.';return}const btn=$('saveBtn');btn.disabled=true;btn.textContent='儲存中…';$('saveMsg').textContent='';try{const authorUserId=await window.sayoDb.getUserId();let savedCount=0;for(const s of students){const item={id:crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}`,recordType:chosenType,className:c,studentId:s[0],studentRef:studentRefFor(c,s,roster[c].indexOf(s)),studentEnglish:s[1],studentChinese:s[2],subject:$('subjectSelect').value,remark,recordDate:$('recordDate').value||localDate(),teacherName:$('teacherName').value.trim(),createdAt:new Date().toISOString(),authorUserId};const result=await window.sayoDb.append('records',item);if(!result?.ok){$('saveMsg').className='text-sm text-rose-600 min-h-5';$('saveMsg').textContent=savedCount?`已為 ${savedCount}/${students.length} 位學生新增記錄；其餘未能儲存：${writeError(result?.code)}`:writeError(result?.code);if(savedCount)await loadRecords();return}savedCount++} $('saveMsg').className='text-sm text-emerald-700 min-h-5';$('saveMsg').textContent=`Record(s) added for ${savedCount} student(s).`;$('remark').value='';$('remark').disabled=false;await loadRecords()}catch(err){console.error(err);$('saveMsg').className='text-sm text-rose-600 min-h-5';$('saveMsg').textContent='儲存失敗，請檢查連線或稍後重試。'}finally{btn.textContent='新增記錄';updateSaveEnabled()}};
+function writeError(code){const m={'too-large':'The note is too long. Shorten it and try again.','too-many-items':'The record limit has been reached. Contact an administrator.','quota-exceeded':'Storage is full. Contact an administrator.','rate-limited':'You are doing that too often. Please wait and try again.','stale-replace':'A data conflict occurred. Reload the app and try again.'};return m[code]||'The record could not be saved. Try again later or contact an administrator.'}
+function returnedRecordFor(r){return records.find(x=>x.recordType==='交還功課'&&x.relatedRecordId===r.id)}
+function pendingHomework(){return records.filter(x=>x.recordType==='欠交功課'&&!returnedRecordFor(x))}
+function pendingCountFor(className,studentId){return pendingHomework().filter(r=>r.className===className&&r.studentId===studentId).length}
+function homeworkTotalsFor(className,studentId){const assigned=records.filter(r=>r.recordType==='欠交功課'&&r.className===className&&r.studentId===studentId);return {assigned:assigned.length,returned:assigned.filter(returnedRecordFor).length}}
+async function loadRecords(){ $('recordsMsg').textContent='';try{canDeleteRecords=!!(await window.sayoDb.isOwner())}catch(err){console.error(err);canDeleteRecords=false}try{const list=await window.sayoDb.getAll('records');records=Array.isArray(list)?list:[];records.sort((a,b)=>String(b.createdAt||b.recordDate||'').localeCompare(String(a.createdAt||a.recordDate||'')));const entries=records.filter(x=>x.recordType==='欠交功課'||x.recordType==='欠帶物品');$('totalCount').textContent=entries.length;$('hwCount').textContent=pendingHomework().length;$('itemCount').textContent=entries.filter(x=>x.recordType==='欠帶物品').length;render()}catch(err){console.error(err);records=[];render();$('recordsMsg').textContent='Could not load records. Check your connection and sign in again.'}}
+function filtered(){const c=$('filterClass').value,t=$('filterType').value,q=$('searchInput').value.trim().toLowerCase();return records.filter(r=>(r.recordType==='欠交功課'||r.recordType==='欠帶物品')&&(!c||r.className===c)&&(!t||r.recordType===t)&&(!overLimitOnly||pendingCountFor(r.className,r.studentId)>4)&&(!q||[r.studentChinese,r.studentEnglish,r.studentId,r.subject,r.remark,r.teacherName,r.className].some(v=>String(v||'').toLowerCase().includes(q))))}
+function render(){const body=$('recordsBody');body.replaceChildren();const rows=filtered();$('emptyState').classList.toggle('hidden',rows.length>0);const summary=$('studentSummaryBody');summary.replaceChildren();const classFilter=$('filterClass').value,studentQuery=$('searchInput').value.trim().toLowerCase();const showSummary=!!(classFilter||overLimitOnly||studentQuery);$('studentSummarySection').classList.toggle('hidden',!showSummary);Object.entries(roster).filter(([c])=>!classFilter||c===classFilter).forEach(([c,students])=>students.forEach((s,i)=>{const ref=studentRefFor(c,s,i),name=`${s[2]}（${s[1]}） · ${ref}`;if(studentQuery&&![c,s[0],ref,s[1],s[2],name].some(v=>String(v||'').toLowerCase().includes(studentQuery)))return;const count=pendingCountFor(c,s[0]),totals=homeworkTotalsFor(c,s[0]);if(overLimitOnly&&count<=4)return;const tr=document.createElement('tr');[c,name,String(totals.assigned),String(totals.returned),String(count)].forEach((value,j)=>{const td=document.createElement('td');td.textContent=value;if(j===1&&count>4)td.className='font-bold text-red-600';if(j===4)td.className='font-bold '+(count>4?'text-red-600':count?'text-amber-700':'text-emerald-700');tr.appendChild(td)});summary.appendChild(tr)}));for(const r of rows){const tr=document.createElement('tr');const vals=[r.recordDate||'',r.recordType||'',r.className||'',`${r.studentEnglish||''} (${r.studentChinese||''}) · ${r.studentRef||r.studentId||''}`,r.subject||'',r.remark||'',r.teacherName||'—'];vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3&&pendingCountFor(r.className,r.studentId)>4)td.className='font-bold text-red-600';if(i===1){const span=document.createElement('span');span.className='pill '+(v==='欠交功課'?'bg-amber-100 text-amber-800':'bg-sky-100 text-sky-800');span.textContent=v==='欠交功課'?'Missing homework':'Missing materials';td.replaceChildren(span)}tr.appendChild(td)});const status=document.createElement('td');if(r.recordType==='欠交功課'){const returned=returnedRecordFor(r);const label=document.createElement('label');label.className='inline-flex items-center gap-2 font-semibold whitespace-nowrap';const box=document.createElement('input');box.type='checkbox';box.className='h-4 w-4 accent-emerald-600';box.checked=!!returned;box.disabled=!!returned;box.setAttribute('aria-label',`Mark ${r.studentEnglish||r.studentChinese||'student'}'s missing ${r.subject||''} homework as returned`);const text=document.createElement('span');text.textContent=returned?'Returned':$('returnTeacherName').value?'Check to mark as returned':'Select a teacher first';label.append(box,text);label.classList.toggle('text-slate-400',!returned&&!$('returnTeacherName').value);box.disabled=!!returned||!$('returnTeacherName').value;status.appendChild(label);if(!returned)box.addEventListener('change',()=>markReturned(r,box));if(canDeleteRecords){const del=document.createElement('button');del.type='button';del.className='ml-3 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50';del.textContent='Delete';del.setAttribute('aria-label',`Delete ${returned?'returned':'outstanding'} homework record for ${r.studentEnglish||r.studentChinese||'student'}`);del.addEventListener('click',()=>returned?deleteReturnedHomework(returned,del):deletePendingHomework(r,del));status.appendChild(del)}}else{status.textContent='—';if(canDeleteRecords){const del=document.createElement('button');del.type='button';del.className='ml-3 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50';del.textContent='Delete';del.setAttribute('aria-label',`Delete missing materials record for ${r.studentEnglish||r.studentChinese||'student'}`);del.addEventListener('click',()=>deletePendingHomework(r,del));status.appendChild(del)}}tr.appendChild(status);body.appendChild(tr)}}
+async function markReturned(r,box){if(!box.checked)return;const student=r.studentChinese||r.studentEnglish||'學生',teacher=$('returnTeacherName').value.trim();if(!window.confirm(`老師「${teacher}」是否確認已收到以下功課？\n\n學生：${student}\n班別：${r.className||''}\n科目：${r.subject||''}\n項目：${r.remark||'（沒有備註）'}\n\n按「確定」後，會記錄交還並更新學生尚欠功課數目。`)){box.checked=false;return}box.disabled=true;$('recordsMsg').textContent='';try{const item={id:crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}`,recordType:'交還功課',relatedRecordId:r.id,className:r.className,studentId:r.studentId,studentRef:r.studentRef,studentEnglish:r.studentEnglish,studentChinese:r.studentChinese,subject:r.subject,remark:r.remark||'',recordDate:localDate(),teacherName:$('returnTeacherName').value.trim(),createdAt:new Date().toISOString(),authorUserId:await window.sayoDb.getUserId()};const result=await window.sayoDb.append('records',item);if(!result?.ok){box.checked=false;box.disabled=false;$('recordsMsg').textContent=writeError(result?.code);return}await loadRecords();$('recordsMsg').className='text-sm text-emerald-700 mt-3';$('recordsMsg').textContent='Marked as returned. The student’s outstanding homework count has been updated.'}catch(err){console.error(err);box.checked=false;box.disabled=false;$('recordsMsg').textContent='Update failed. Check your connection and try again.'}}
+async function deletePendingHomework(r,button){if(!canDeleteRecords||(r.recordType==='欠交功課'&&returnedRecordFor(r)))return;if(!r.authorUserId){$('recordsMsg').className='text-sm text-rose-600 mt-3';$('recordsMsg').textContent='Record ownership information is missing, so it could not be deleted.';return}const student=r.studentEnglish||r.studentChinese||'student',type=r.recordType==='欠交功課'?'missing homework':'missing materials';if(!window.confirm(`Delete this ${type} record?\n\nStudent: ${student}\nClass: ${r.className||''}\nSubject: ${r.subject||''}\nDetails: ${r.remark||'(No notes)'}\n\nThis record will be removed from the school records.`))return;button.disabled=true;button.textContent='Deleting…';$('recordsMsg').textContent='';try{const result=await window.sayoDb.adminDelete('records',r.id,r.authorUserId);if(result===false||result?.ok===false||result?.error){button.disabled=false;button.textContent='刪除';$('recordsMsg').className='text-sm text-rose-600 mt-3';$('recordsMsg').textContent=writeError(result?.code);return}await loadRecords();$('recordsMsg').className='text-sm text-emerald-700 mt-3';$('recordsMsg').textContent='Record deleted. Any affected homework totals have been updated.'}catch(err){console.error(err);button.disabled=false;button.textContent='Delete';$('recordsMsg').className='text-sm text-rose-600 mt-3';$('recordsMsg').textContent='Delete failed. Check your connection or try again later.'}}
+async function deleteReturnedHomework(returnRecord,button){if(!canDeleteRecords)return;if(!returnRecord.authorUserId){$('recordsMsg').className='text-sm text-rose-600 mt-3';$('recordsMsg').textContent='Record ownership information is missing, so it could not be deleted.';return}const student=returnRecord.studentEnglish||returnRecord.studentChinese||'student';if(!window.confirm(`Delete this returned homework record?\n\nStudent: ${student}\nClass: ${returnRecord.className||''}\nSubject: ${returnRecord.subject||''}\nDetails: ${returnRecord.remark||'(No notes)'}\n\nDeleting this return record will mark the homework as outstanding again.`))return;button.disabled=true;button.textContent='Deleting…';$('recordsMsg').textContent='';try{const result=await window.sayoDb.adminDelete('records',returnRecord.id,returnRecord.authorUserId);if(result===false||result?.ok===false||result?.error){button.disabled=false;button.textContent='Delete';$('recordsMsg').className='text-sm text-rose-600 mt-3';$('recordsMsg').textContent=writeError(result?.code);return}await loadRecords();$('recordsMsg').className='text-sm text-emerald-700 mt-3';$('recordsMsg').textContent='Returned homework record deleted. The homework is outstanding again.'}catch(err){console.error(err);button.disabled=false;button.textContent='Delete';$('recordsMsg').className='text-sm text-rose-600 mt-3';$('recordsMsg').textContent='Delete failed. Check your connection or try again later.'}}
+$('overdueFilterBtn').onclick=()=>{overLimitOnly=!overLimitOnly;$('overdueFilterBtn').setAttribute('aria-pressed',String(overLimitOnly));$('overdueFilterBtn').textContent=overLimitOnly?'Show all students':'Show students with more than 4 outstanding';$('overdueFilterBtn').classList.toggle('bg-rose-50',overLimitOnly);render()};
+['filterClass','filterType','searchInput'].forEach(id=>$(id).addEventListener(id==='searchInput'?'input':'change',render));
+function hkParts(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Hong_Kong',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());return Object.fromEntries(parts.filter(p=>p.type!=='literal').map(p=>[p.type,p.value]))}
+function nextHK2359(){const p=hkParts();let target=Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day),15,59);if(target<Date.now()-60000)target+=86400000;return target}
+function hkDate(){const p=hkParts();return `${p.year}-${p.month}-${p.day}`}
+function downloadCsv(rows,filename){const lines=rows.map(row=>row.map(csvSafe).join(','));const blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+async function runDailyExport(){if($('mainArea').classList.contains('hidden'))return;try{const all=await window.sayoDb.getAll('records');const current=Array.isArray(all)?all:[];if($('mainArea').classList.contains('hidden'))return;if(!current.length){$('autoDownloadStatus').textContent='Daily check completed: there were no records to download.';return}const rows=[['Date','Type','Class','Student Chinese Name','Student English Name','Student ID','Student Reference','Subject','Notes / Item','Recorded By','Related Record ID','Created At'],...current.map(r=>[r.recordDate,r.recordType,r.className,r.studentChinese,r.studentEnglish,r.studentId,r.studentRef,r.subject,r.remark,r.teacherName,r.relatedRecordId,r.createdAt])];downloadCsv(rows,`school_records_${hkDate()}.csv`);const p=hkParts();$('autoDownloadStatus').textContent=`Daily CSV download triggered at ${p.hour}:${p.minute} Hong Kong time. Keep this page open and signed in; your browser may block automatic downloads.`}catch(err){console.error(err);$('autoDownloadStatus').textContent='Automatic download failed while loading records. Check the connection; the app will try again at the next scheduled time.'}}
+function startDailyAutoDownload(){stopDailyAutoDownload();const schedule=()=>{const next=nextHK2359();const nextText=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Hong_Kong',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(next));$('autoDownloadStatus').textContent=`Next automatic download: ${nextText} Hong Kong time. Keep this page open and signed in; browser settings may block downloads.`;autoDownloadTimer=setTimeout(async()=>{await runDailyExport();schedule()},Math.max(0,next-Date.now()))};schedule()}
+function stopDailyAutoDownload(){if(autoDownloadTimer){clearTimeout(autoDownloadTimer);autoDownloadTimer=null}}
+function csvSafe(v){let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
+$('exportBtn').onclick=()=>{const rows=filtered();if(!rows.length){$('recordsMsg').textContent='There are no records to export.';return}$('recordsMsg').textContent='';const head=['Date','Type','Class','Student Chinese Name','Student English Name','Student ID','Subject','Notes / Item','Recorded By','Return Status','Return Date','Return Teacher'];const lines=[head,...rows.map(r=>{const returned=returnedRecordFor(r);return [r.recordDate,r.recordType==='欠交功課'?'Missing homework':'Missing materials',r.className,r.studentChinese,r.studentEnglish,r.studentId,r.subject,r.remark,r.teacherName,r.recordType==='欠交功課'?(returned?'Returned':'Outstanding'):'N/A',returned?.recordDate||'',returned?.teacherName||'']})].map(row=>row.map(csvSafe).join(','));const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`missing_homework_materials_${localDate()}.csv`;a.click();URL.revokeObjectURL(a.href)};
+</script>
+</body></html>
